@@ -2094,7 +2094,7 @@ function drawLook(c, prims, x0, y0, col, lit) {
     } else if (p.t === 'dt') {
       const m = P(x0 + p.cx, y0 + p.cy); c.fillStyle = p.col; c.beginPath(); c.arc(m[0], m[1] - p.lift, Math.max(0.8, p.r * 0.6), 0, 6.3); c.fill();
     } else if (p.t === 'a') {
-      if (LOD === 0) continue;
+      if (LOD === 0 || zbNoShadow) continue;
       const s = P(x0 + p.cx, y0 + p.cy); c.strokeStyle = '#8a8f9a'; c.lineWidth = 1; c.beginPath(); c.moveTo(s[0], s[1] - p.lift); c.lineTo(s[0], s[1] - p.lift - p.H); c.stroke();
       c.fillStyle = zbBlink ? '#ff5a5a' : '#802020'; c.fillRect(s[0] - 1, s[1] - p.lift - p.H - 1, 2, 2);
     }
@@ -2194,7 +2194,7 @@ function drawZoneBuilding(c, x, y, cl, now, night, grow) {
   if (!grow) {
     let hasA = false; for (const p of prims) if (p.t === 'a') { hasA = true; break; }
     const phB = (dnSmooth() && S.phase !== undefined && S.phase < 0.5) ? 1 : 0; // 1 = leaning shadow drawn live, not baked
-    const key = x + ',' + y + ',' + cl.zone + ',' + cl.lvl + ',' + (mega ? 1 : 0) + ',' + (cl.rot || 0) + ',' + (cl.msz || 0) + ',' + (active ? 1 : 0) + ',' + (lit ? 1 : 0) + ',' + LOD + ',' + (cl.shield >= CONFIG.shield.regolith ? 1 : 0) + ',' + (fd ? fd[0] + '/' + fd[1] : '-') + ',' + phB + ',' + (hasA && LOD > 0 ? zbBlink : 0) + ',' + cam.zoom.toFixed(4);
+    const key = x + ',' + y + ',' + cl.zone + ',' + cl.lvl + ',' + (mega ? 1 : 0) + ',' + (cl.rot || 0) + ',' + (cl.msz || 0) + ',' + (active ? 1 : 0) + ',' + (lit ? 1 : 0) + ',' + LOD + ',' + (cl.shield >= CONFIG.shield.regolith ? 1 : 0) + ',' + (fd ? fd[0] + '/' + fd[1] : '-') + ',' + phB + ',' + cam.zoom.toFixed(4);
     ent = zbCache.get(key);
     if (ent) { zbCache.delete(key); zbCache.set(key, ent); } // freshest
     else if (zbBudget > 0) {
@@ -2209,6 +2209,7 @@ function drawZoneBuilding(c, x, y, cl, now, night, grow) {
       c.drawImage(ent.cv, Math.round(k2 * ent.wx + txm), Math.round(k2 * ent.wy + tym));
       c.restore();
       for (const g of ent.glows) glows.push(g); // replay night-light glows from the cache
+      if (hasA && LOD > 0) for (const p of prims) if (p.t === 'a') { const s = P(x0 + p.cx, y0 + p.cy); c.strokeStyle = '#8a8f9a'; c.lineWidth = 1; c.beginPath(); c.moveTo(s[0], s[1] - p.lift); c.lineTo(s[0], s[1] - p.lift - p.H); c.stroke(); c.fillStyle = zbBlink ? '#ff5a5a' : '#802020'; c.fillRect(s[0] - 1, s[1] - p.lift - p.H - 1, 2, 2); }
     }
   }
   if (!ent) zbPaint(c, x0, y0, sz, cl, col, prims, fd, lit, active);
@@ -4026,7 +4027,7 @@ function render(now) {
   const hw = VW / 2 / cam.zoom + 80, hh = VH / 2 / cam.zoom + 90;
   const x0 = cam.x - hw, x1 = cam.x + hw, y0 = cam.y - hh, y1 = cam.y + hh;
   glows.length = 0;
-  zbBlink = (performance.now() / 600 | 0) % 2; zbBudget = 10;
+  zbBlink = (performance.now() / 600 | 0) % 2; zbBudget = 40;
   const fadeOn = ui.tool && (ui.tool.kind === 'build' || ui.tool.kind === 'tube');
   // ground tints (bounded to the visible diagonal/x range; flat diamonds need no height margin)
   const tDLo = Math.max(0, Math.floor(y0 / (TH / 2)) - 1), tDHi = Math.min(2 * N - 2, Math.ceil(y1 / (TH / 2)) + 1);
@@ -5200,3 +5201,4 @@ new MutationObserver(function () {
 </script>
 </body>
 </html>
+
